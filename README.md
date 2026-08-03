@@ -187,3 +187,16 @@ cargo fmt --all
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test
 ```
+
+## CI and Releases
+
+Every push to `main`, pull request, or manual CI run executes formatting checks, Clippy, tests, and a release build on Windows.
+
+To publish a Windows x64 release, create and push a version tag:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The release workflow builds `screenctl.exe`, packages it with this README and `Cargo.lock`, generates a SHA-256 checksum, and creates a GitHub Release with generated release notes.
