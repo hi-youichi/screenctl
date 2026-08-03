@@ -1,0 +1,5 @@
+name: dry-run-example
+steps:
+  - wait: 100
+  - type: "this will not be typed in dry-run mode"
+  - press: escape

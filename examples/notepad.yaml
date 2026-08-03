@@ -1,0 +1,18 @@
+name: notepad-demo
+
+target:
+  title_contains: "记事本"
+  activate: true
+
+retry: 1
+error_screenshot: "target/notepad-error.png"
+
+steps:
+  - wait: 300
+  - click:
+      x: 100
+      y: 100
+  - type: "screenctl demo"
+  - hotkey: [ctrl, s]
+  - screenshot:
+      path: "target/notepad.png"
