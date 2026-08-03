@@ -1,101 +1,99 @@
 # screenctl
 
-`screenctl` 是一个使用 Rust 编写的桌面自动化 CLI 工具，目标是支持屏幕截图、窗口截图、鼠标操作和键盘操作。
+`screenctl` is a desktop automation CLI written in Rust. It supports screen capture, window capture, mouse control, and keyboard control.
 
-当前开发方向：Windows 优先，并为后续支持 macOS/Linux 保留平台抽象层。
+The current implementation targets Windows first, while keeping the design open for future macOS and Linux support.
 
-详细开发方案见：[docs/development-plan.md](docs/development-plan.md)
+For the detailed development plan, see [docs/development-plan.md](docs/development-plan.md).
 
-## 规划中的能力
+## Features
 
-- 截取整个屏幕、指定显示器和指定窗口
-- 按窗口标题、进程名或 HWND 查找窗口
-- 全局鼠标和键盘操作
-- 激活指定窗口后执行窗口坐标操作
-- JSON 输出和 YAML 自动化脚本
-- dry-run、超时、日志和失败截图
+- Capture the entire desktop, a specific monitor, a region, or a window
+- Find windows by title, process name, or HWND
+- Global mouse and keyboard operations
+- Window-scoped operations using window-relative coordinates
+- JSON output and YAML automation workflows
+- Dry-run mode, timeouts, retries, logging, and failure screenshots
 
-## 当前状态
+## Current Status
 
-已完成 Windows MVP 骨架和第一批功能：
+The Windows MVP currently includes:
 
-- 显示器枚举和全桌面/显示器/区域截图
-- 按标题、进程名或 ID 的窗口截图入口
-- Windows 窗口枚举和激活
-- 全局鼠标、键盘操作
-- 鼠标双击、按下/释放和拖动；键盘 keydown/keyup
-- `--window-id` 和 `--relative-window` 窗口作用域输入
-- `--window-title` 和 `--window-process` 窗口作用域选择
-- JSON 输出、dry-run 参数和基础错误处理
-- workflow 超时、步骤重试和失败截图
+- Full desktop, monitor, region, and window screenshots
+- Window enumeration, inspection, and activation
+- Mouse movement, clicking, double-clicking, scrolling, dragging, and button press/release
+- Keyboard text input, key press/release, and hotkeys
+- Window-scoped input using `--window-id`, `--window-title`, or `--window-process`
+- Window client-area coordinate conversion and DPI awareness
+- JSON output and dry-run mode
+- YAML workflow timeout, retry, and failure-screenshot support
 
-常用命令：
+## Getting Started
+
+Run commands from the project directory:
 
 ```bash
 cargo run -- monitor list --json
 cargo run -- window list --json
 cargo run -- capture screen --output screen.png
-cargo run -- capture window --title "记事本" --output notepad.png
-cargo run -- --window-id 123456 --relative-window mouse move --x 100 --y 80
-cargo run -- --window-title "记事本" --relative-window mouse click --x 100 --y 80
-cargo run -- --window-process notepad.exe keyboard type "hello"
+cargo run -- capture window --title "Notepad" --output notepad.png
 ```
 
-## 鼠标操作
+## Mouse Operations
 
-鼠标坐标默认使用屏幕绝对坐标，原点位于主屏幕左上角：
+Mouse coordinates use absolute screen coordinates by default. The origin is the top-left corner of the primary display.
 
 ```bash
-# 查询当前位置
+# Show the current cursor position
 cargo run -- mouse position
 
-# 移动、点击、双击
+# Move, click, and double-click
 cargo run -- mouse move --x 500 --y 300
 cargo run -- mouse click --button left
 cargo run -- mouse double-click --button left
 
-# 按下和释放鼠标键
+# Press and release a mouse button
 cargo run -- mouse button-down --button left
 cargo run -- mouse button-up --button left
 
-# 滚轮，正数和负数分别表示不同方向
+# Scroll
 cargo run -- mouse scroll --delta -5
 
-# 拖动
+# Drag
 cargo run -- mouse drag \
   --from-x 100 --from-y 100 \
   --to-x 500 --to-y 300 \
   --duration 500 --button left
 ```
 
-支持的鼠标键：`left`、`right`、`middle`。
+Supported mouse buttons are `left`, `right`, and `middle`.
 
-点击命令也可以同时移动到指定位置：
+A click can also move the cursor to a target position first:
 
 ```bash
 cargo run -- mouse click --button left --x 500 --y 300
 ```
 
-## 键盘操作
+## Keyboard Operations
 
 ```bash
-# 输入文本
+# Type text
 cargo run -- keyboard type "Hello Rust"
 
-# 按键
+# Press a key
 cargo run -- keyboard press enter
 cargo run -- keyboard press escape
 
-# 手动按下和释放
+# Press and release manually
 cargo run -- keyboard key-down shift
 cargo run -- keyboard key-up shift
 
-# 组合键
+# Send a hotkey
 cargo run -- keyboard hotkey ctrl c
 cargo run -- keyboard hotkey ctrl shift s
 ```
 
-常用按键名称包括：
+Common key names include:
 
 ```text
 enter escape tab backspace delete space
@@ -103,36 +101,89 @@ up down left right
 ctrl shift alt win
 ```
 
-单字符可以直接作为按键使用，例如 `keyboard press a`。输入任意 Unicode 文本时使用 `keyboard type`。
+Single characters can be used directly, for example `keyboard press a`. Use `keyboard type` for arbitrary Unicode text.
 
-## 窗口级鼠标和键盘操作
+## Window-Scoped Operations
 
-窗口级操作会先根据窗口 ID、标题或进程名定位并激活窗口，然后执行输入：
+Window-scoped operations locate and activate the target window before sending input.
 
 ```bash
-# 按窗口标题定位，使用窗口客户区坐标
+# Select by title and use client-area coordinates
 cargo run -- \
-  --window-title "记事本" \
+  --window-title "Notepad" \
   --relative-window \
   mouse click --button left --x 100 --y 80
 
-# 按进程名定位并输入文本
+# Select by executable name and type text
 cargo run -- \
   --window-process notepad.exe \
   keyboard type "hello"
 
-# 使用 HWND/窗口 ID
+# Select by HWND/window ID and drag
 cargo run -- \
   --window-id 123456 \
   --relative-window \
   mouse drag --from-x 10 --from-y 10 --to-x 300 --to-y 200
 ```
 
-窗口选择器匹配到多个窗口时会报错，需要增加筛选条件或直接使用 `--window-id`。可以使用以下命令查看窗口 ID、标题和进程名：
+Inspect available windows with:
 
 ```bash
 cargo run -- window list --json
 cargo run -- window info --process notepad.exe --json
 ```
 
-窗口输入默认会尝试激活目标窗口。Windows 的前台锁策略可能拒绝后台进程切换焦点；此时工具会返回错误，不会把输入继续发送到未知的前台窗口。
+If a selector matches multiple windows, the command fails and asks for a more specific selector or a direct `--window-id`.
+
+## YAML Workflows
+
+Run a YAML automation workflow with:
+
+```bash
+cargo run -- run examples/notepad.yaml
+```
+
+Example:
+
+```yaml
+name: notepad-demo
+
+target:
+  title_contains: "Notepad"
+  activate: true
+
+retry: 1
+error_screenshot: "target/notepad-error.png"
+
+steps:
+  - wait: 300
+  - click:
+      x: 100
+      y: 100
+  - type: "screenctl demo"
+  - hotkey: [ctrl, s]
+  - screenshot:
+      path: "target/notepad.png"
+```
+
+Use dry-run mode to inspect a workflow without executing input actions:
+
+```bash
+cargo run -- run examples/dry-run.yaml --dry-run
+```
+
+## Safety and Platform Notes
+
+Input operations can affect the active desktop. The project does not implement keyboard logging or hidden/background control.
+
+Window input attempts to activate the target window first. Windows foreground-lock policy may reject focus changes from a background process. In that case, `screenctl` returns an error and stops instead of sending input to an unknown foreground window.
+
+## Development
+
+Run formatting, linting, and tests with:
+
+```bash
+cargo fmt --all
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test
+```
